@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENPAI//VISUALS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%230f0e0d' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23e8531f' d='M1 5h1v2H1zM2 3h1v2H2zM3 1h1v2H3zM4 5h1v2H4zM5 3h1v2H5zM6 1h1v2H6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body data-mode="studio">
+  <header class="masthead">
+    <h1>SENPAI//VISUALS</h1>
+    <p class="notice" id="notice" role="status"></p>
+    <div class="masthead-actions">
+      <button type="button" id="keyboard" aria-pressed="false" hidden>Type in terminal</button>
+      <button type="button" id="pause" aria-pressed="false">Pause</button>
+      <button type="button" id="live">Hide interface</button>
+      <button type="button" id="fullscreen">Fullscreen</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="stage" aria-label="Generated visuals"></canvas>
+  </main>
+
+  <aside class="rack" aria-label="Controls">
+    <section class="unit" aria-labelledby="unit-module">
+      <h2 id="unit-module">Module</h2>
+      <div id="modules" class="modules"></div>
+    </section>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Control pages">
+      <button type="button" role="tab" id="tab-scene" aria-controls="page-scene">Scene</button>
+      <button type="button" role="tab" id="tab-audio" aria-controls="page-audio">Audio</button>
+      <button type="button" role="tab" id="tab-mapping" aria-controls="page-mapping">Mapping</button>
+      <button type="button" role="tab" id="tab-presets" aria-controls="page-presets">Presets</button>
+    </div>
+    <div id="page-scene" role="tabpanel" aria-labelledby="tab-scene">
+    <section class="unit" id="unit-name" aria-labelledby="name-title" hidden>
+      <h2 id="name-title">DJ name</h2>
+      <form id="name-form" class="pair">
+        <input type="text" id="stage-name" aria-labelledby="name-title" autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary">Apply</button>
+      </form>
+      <p>Replaces "senpai" in the visuals. Leave it empty to go back.</p>
+    </section>
+    <section class="unit" id="unit-image" aria-label="Image input" hidden>
+      <h2>Image input</h2>
+      <button type="button" id="image-pick">Load image</button>
+      <input type="file" id="image-file" accept="image/png,image/jpeg" hidden>
+      <p id="image-name" class="clip"></p>
+      <div id="image-bank" hidden>
+        <ul id="image-list" class="images"></ul>
+        <div class="pair even"><button type="button" id="image-next">Next image (I)</button><button type="button" id="image-clear">Remove all</button></div>
+      </div>
+      <div id="image-params"></div>
+    </section>
+    <section class="unit" aria-labelledby="unit-params">
+      <h2 id="unit-params">Parameters <button type="button" id="reset">Reset</button></h2>
+      <div id="params"></div>
+    </section>
+    <section class="unit" aria-labelledby="unit-palette">
+      <h2 id="unit-palette">Palette</h2>
+      <div id="palettes" class="palettes"></div>
+      <div class="pair"><button type="button" id="palette-vary">Vary colours</button><button type="button" id="palette-original" disabled>Original</button></div>
+    </section>
+    <section class="unit" aria-labelledby="unit-seed">
+      <h2 id="unit-seed">Seed</h2>
+      <form id="seed-form" class="seed">
+        <input id="seed" type="text" aria-label="Seed: hex digits or any word" autocomplete="off" spellcheck="false">
+        <button type="submit">Load</button>
+        <button type="button" id="randomize" class="primary">Randomize</button>
+      </form>
+    </section>
+    <section class="unit" aria-labelledby="unit-options">
+      <h2 id="unit-options">Change</h2>
+      <div id="options"></div>
+    </section>
+    <section class="unit" aria-labelledby="unit-output">
+      <h2 id="unit-output">Internal resolution</h2>
+      <div id="resolution"></div>
+    </section>
+    </div>
+
+    <div id="page-audio" role="tabpanel" aria-labelledby="tab-audio" hidden>
+      <section class="unit">
+        <h2>Input</h2>
+        <div id="sources" class="sources">
+          <button type="button" data-source="none">None</button>
+          <button type="button" data-source="device">Mic / device</button>
+          <button type="button" data-source="file">Audio file</button>
+          <button type="button" data-source="system">System sound</button>
+          <button type="button" data-source="test">Test loop</button>
+        </div>
+        <input type="file" id="audio-file" accept="audio/*" hidden>
+        <p id="source-label"></p>
+        <div class="field row"><label for="device">Device</label><select id="device"></select></div>
+        <div id="transport" class="transport" hidden>
+          <button type="button" id="play">Play</button>
+          <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in the file">
+        </div>
+        <div id="volume-row" class="field row" hidden><label for="volume">Speaker volume</label><input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"></div>
+        <div id="meters" class="meters" aria-hidden="true"></div>
+        <button type="button" id="tap">Hit the beat (K)</button>
+      </section>
+      <section class="unit">
+        <h2>Analysis <button type="button" id="audio-reset">Reset</button></h2>
+        <div id="audio-params"></div>
+      </section>
+    </div>
+
+    <div id="page-mapping" role="tabpanel" aria-labelledby="tab-mapping" hidden>
+      <section class="unit">
+        <h2>Bands to parameters <span><button type="button" id="mapping-clear">Clear</button> <button type="button" id="mapping-reset">Reset</button></span></h2>
+        <p>Drag a cell right to raise the parameter with that band, left to lower it. Double-click to clear. Each module keeps its own map.</p>
+        <table id="mapping" class="mapping"></table>
+        <div class="field row"><label for="beat-events">Beat events</label><input type="range" id="beat-events" min="0" max="1" step="0.01"></div>
+      </section>
+    </div>
+
+    <div id="page-presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
+      <section class="unit">
+        <h2>Save this module</h2>
+        <form id="preset-form" class="pair">
+          <input type="text" id="preset-name" maxlength="60" aria-label="Preset name" placeholder="Name" autocomplete="off">
+          <button type="submit" class="primary">Save</button>
+        </form>
+        <p>Keeps the seed, parameters, effects, colours, audio map and analyser settings. Images and audio are not stored.</p>
+      </section>
+      <section class="unit">
+        <h2>Your presets <button type="button" id="preset-import">Import</button></h2>
+        <input type="file" id="preset-file" accept="application/json,.json" hidden>
+        <p id="presets-empty">None yet. Save one above, or import a .json file.</p>
+        <ul id="presets" class="presets"></ul>
+      </section>
+      <section class="unit">
+        <h2>Starting points</h2>
+        <ul id="factory" class="presets"></ul>
+      </section>
+    </div>
+  </aside>
+
+  <footer class="telemetry">
+    <span id="t-fps"></span>
+    <span id="t-graph" aria-hidden="true"></span>
+    <span id="t-work"></span>
+    <span id="t-size"></span>
+    <span class="keys">SPACE pause / 1-3 module / N next / R random / K hit / F full / H hide</span>
+  </footer>
+
+  <div class="hud" id="hud" aria-label="Live controls">
+    <div id="hud-modules" class="hud-group"></div>
+    <div class="hud-group">
+      <button type="button" id="hud-random">Randomize</button>
+      <button type="button" id="hud-tap">Hit</button>
+    </div>
+    <div id="hud-meters" class="meters"></div>
+    <label class="hud-group">Reactivity <input type="range" id="hud-master" min="0" max="2" step="0.01"> <output id="hud-master-value"></output></label>
+    <span id="hud-source"></span>
+    <span class="keys">H interface / F fullscreen / arrows reactivity</span>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

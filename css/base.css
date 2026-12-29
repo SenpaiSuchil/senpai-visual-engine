@@ -1,0 +1,63 @@
+:root {
+  --chassis: #191a18;
+  --panel: #222320;
+  --well: #121311;
+  --line: #3b3d37;
+  --text: #d0cfc5;
+  --muted: #97968b;
+  /* Follows the selected palette; set by src/ui/studio.js */
+  --accent: #f0a63a;
+  --accent-ink: #070b06;
+  --mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, "MS Gothic", monospace;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--chassis);
+  color: var(--text);
+  font: 13px/1.4 var(--mono);
+  overflow: hidden;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 5px 10px;
+  min-height: 30px;
+}
+
+select { background: var(--well); cursor: pointer; }
+button { cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--muted); }
+button:active { background: var(--line); }
+button[aria-pressed="true"], button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+button.primary:hover { filter: brightness(1.12); }
+
+input:is([type="text"], [type="number"]) { background: var(--well); min-width: 0; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input[type="range"] {
+  appearance: none;
+  width: 100%;
+  min-height: 0;
+  height: 16px;
+  padding: 0;
+  cursor: ew-resize;
+  /* Segmented bar: --fill is the value as a percentage */
+  background:
+    repeating-linear-gradient(90deg, transparent 0 5px, var(--panel) 5px 7px),
+    linear-gradient(90deg, var(--accent) var(--fill, 0%), var(--well) var(--fill, 0%));
+}
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 4px; height: 16px; background: var(--text); }
+input[type="range"]::-moz-range-thumb { width: 4px; height: 16px; border: 0; border-radius: 0; background: var(--text); }

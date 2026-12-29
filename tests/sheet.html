@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SENPAI//VISUALS portrait sheet</title></head>
+<body style="margin:0;background:#121311">
+<canvas id="sheet"></canvas>
+<script type="module">
+import { run, setup } from './harness.js';
+const query = new URLSearchParams(location.search);
+const W = 560, H = 315;
+const sheet = document.getElementById('sheet');
+const cells = [];
+for (const character of ['yume', 'kairo', 'mei', 'rin', 'odd']) cells.push({ character, seed: 1 });
+for (const expression of ['happy', 'angry', 'surprised', 'sad']) cells.push({ character: 'mei', expression, seed: 1 });
+for (const seed of [2, 3, 4]) cells.push({ character: 'seed', seed });
+sheet.width = W * 3;
+sheet.height = H * 4;
+const ctx = sheet.getContext('2d');
+cells.forEach(({ character, expression, seed }, i) => {
+  const env = setup();
+  env.renderer.setMode('1080');
+  env.scenes.activate('faces');
+  env.scenes.setSeed(seed);
+  const { params } = env.scenes.slot;
+  params.set('character', character);
+  params.set('expression', expression ?? 'neutral');
+  for (const [id, value] of query) params.set(id, isNaN(value) ? value : Number(value));
+  run(env, 1.2, 30);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(env.renderer.canvas, (i % 3) * W, Math.floor(i / 3) * H, W, H);
+});
+document.title = 'SHEET DONE';
+</script>
+</body>
+</html>
