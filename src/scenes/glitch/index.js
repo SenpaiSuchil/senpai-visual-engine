@@ -12,12 +12,12 @@ const BANDS = 26;
 const FOREVER = 30;
 
 class GlitchScene {
-  constructor({ seed, palette, params, media, stageName }) {
+  constructor({ seed, palette, params, media, stageName, words }) {
     this.palette = palette;
     this.pass = GlitchPass.get();
     this.rng = new Rng(deriveSeed(seed, 'motion'));
     this.sorter = new PixelSorter(new Rng(deriveSeed(seed, 'sort')));
-    this.picture = new Picture(seed, palette, media, stageName);
+    this.picture = new Picture({ seed, palette, media, stageName, words }, params.words);
     this.picture.compose(params.density);
     this.tearLife = new Float32Array(TEARS);
     this.tears = new Float32Array(TEARS * 4);
@@ -62,6 +62,7 @@ class GlitchScene {
     this.time += STEP;
     this.age += STEP;
     this.burst *= 0.9;
+    if (this.picture.takeCue()) this.age = 0; // a word just asked for stays its full time
     if ((p.hold < FOREVER && this.age > p.hold) || this.recompose || Math.abs(p.density - this.picture.density) > 0.04) {
       this.age = 0;
       this.recompose = false;
@@ -99,7 +100,9 @@ class GlitchScene {
 
   render(ctx, frame, p) {
     const { picture, pass, sorter, palette, uniforms: u } = this;
-    const changed = picture.refresh(p);
+    // After rescale the picture is new but its content is not, so the sorted streaks stay.
+    const changed = picture.refresh(p) && !this.rescaled;
+    this.rescaled = false;
     if (!pass?.available) return renderFallback(ctx, picture.canvas, this.tears, this.bands, palette, p);
 
     if (p.sort > 0.01 && (changed || this.sortDue || this.sortAxis !== p.axis)) {
@@ -138,6 +141,12 @@ class GlitchScene {
     ctx.drawImage(pass.render(this.width, this.height, u), 0, 0);
   }
 
+  /** For stills: same moment, other size. */
+  rescale(scale) {
+    this.resize(Math.round(this.width * scale), Math.round(this.height * scale));
+    this.rescaled = true;
+  }
+
   destroy() {
     this.picture = this.sorter = null;
   }
@@ -151,6 +160,7 @@ export default {
   defaultPalette: 'corrupted',
   acceptsImage: true,
   usesName: true,
+  usesWords: true,
   schema: SCHEMA,
   mapping: MAPPING,
   create: (env) => new GlitchScene(env),

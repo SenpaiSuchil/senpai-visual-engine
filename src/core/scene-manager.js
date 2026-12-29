@@ -4,6 +4,7 @@ import { ImageSource } from './image-source.js';
 import { OPTIONS_SCHEMA } from './options.js';
 import { ParamStore } from './params.js';
 import { StageName } from './stage-name.js';
+import { WordList } from './word-list.js';
 import { Rng, deriveSeed, formatSeed, freshSeed, parseSeed } from './rng.js';
 import { ModMatrix } from '../audio/modulation.js';
 import { createVariation } from '../palette/palette-manager.js';
@@ -21,6 +22,7 @@ export class SceneManager extends Emitter {
     this.options = new ParamStore(OPTIONS_SCHEMA);
     this.transition = new Transition();
     this.stageName = new StageName();
+    this.words = new WordList();
     this.slots = definitions.map((def) => ({
       def,
       params: new ParamStore(def.schema),
@@ -72,17 +74,26 @@ export class SceneManager extends Emitter {
     this.emit('seed', this.slot.seed);
   }
 
-  /** New seed. What else it changes, and how far, is set in `options`. */
-  randomize(seed = freshSeed()) {
-    const { slot, options: { target: o } } = this;
+  /**
+   * New seed. What else it changes, and how far, is set in `options`.
+   * Another slot or palette can be asked for, which then changes in the same step.
+   */
+  randomize(seed = freshSeed(), slot = this.slot, palette = slot.palette.id) {
+    const { options: { target: o } } = this;
     if (o.params) slot.params.randomize(new Rng(deriveSeed(seed, 'params')), o.amount);
     if (o.mapping) slot.mods.randomize(new Rng(deriveSeed(seed, 'mapping')), o.amount);
+    let variation = palette === slot.palette.id ? slot.palette.variation : null;
     if (o.colors) {
-      const variation = createVariation(new Rng(deriveSeed(seed, 'colors')));
+      variation = createVariation(new Rng(deriveSeed(seed, 'colors')));
       for (const key in variation) variation[key] *= o.amount;
-      this.setPalette(slot.palette.id, variation);
     }
-    this.setSeed(seed);
+    if (slot === this.slot) {
+      this.setPalette(palette, variation);
+      return this.setSeed(seed);
+    }
+    slot.palette = { id: palette, variation };
+    slot.seed = seed >>> 0;
+    this.#enter(slot);
   }
 
   /** Everything needed to rebuild one module's picture, as plain data. */
@@ -142,6 +153,24 @@ export class SceneManager extends Emitter {
     this.transition.render(ctx, frame.wallDt, this.palettes.current);
   }
 
+  /**
+   * Draws the current moment again, `scale` times larger, on a canvas of its own.
+   * The scene is put back before returning, so nothing changes on stage. Null if it failed.
+   */
+  still(scale, frame) {
+    const canvas = document.createElement('canvas');
+    canvas.width = this.renderer.width * scale;
+    canvas.height = this.renderer.height * scale;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const { instance } = this;
+    this.#guard(() => {
+      instance.rescale(scale);
+      instance.render(ctx, frame, this.slot.params.live);
+      instance.rescale(1 / scale);
+    });
+    return instance && this.instance === instance ? canvas : null;
+  }
+
   #enter(slot) {
     const first = this.slot === null;
     this.slot = slot;
@@ -157,7 +186,7 @@ export class SceneManager extends Emitter {
     this.instance = null;
     const { def, seed, params, media } = this.slot;
     this.#guard(() => {
-      const instance = def.create({ seed, palette: this.palettes.current, params: params.live, media, stageName: this.stageName });
+      const instance = def.create({ seed, palette: this.palettes.current, params: params.live, media, stageName: this.stageName, words: this.words });
       instance.resize(this.renderer.width, this.renderer.height);
       this.instance = instance;
       if (this.focused) instance.setFocus?.(true);

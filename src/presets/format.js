@@ -25,7 +25,7 @@ export function parsePreset(text, moduleIds) {
   } catch {
     throw new Error('This file is not valid JSON.');
   }
-  if (!isObject(data) || data.format !== FORMAT || !isObject(data.scene)) throw new Error('This file is not a SENPAI//VISUALS preset.');
+  if (!isObject(data) || data.format !== FORMAT || !isObject(data.scene)) throw new Error('This file is not a SENPAI VISUAL ENGINE preset.');
   if (!(data.version <= VERSION)) throw new Error('This preset was made by a newer version.');
   if (!moduleIds.includes(data.scene.module)) throw new Error(`This preset needs a module called "${String(data.scene.module).slice(0, 40)}".`);
   return { ...data, name: cleanName(data.name) || 'Imported preset' };

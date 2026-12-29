@@ -54,6 +54,10 @@ export class PaletteManager extends Emitter {
     this.emit('select', { id, varied: variation !== null, accent: css(this.target.accent), bg: css(this.target.bg) });
   }
 
+  get ids() {
+    return PALETTES.map((p) => p.id);
+  }
+
   has(id) {
     return PALETTES.some((p) => p.id === id);
   }

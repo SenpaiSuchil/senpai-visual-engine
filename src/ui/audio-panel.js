@@ -69,7 +69,7 @@ export function createAudioPanel({ audio, notify }) {
     if (!player) return;
     $('play').textContent = player.paused ? 'Play' : 'Pause';
     const share = player.duration ? player.currentTime / player.duration : 0;
-    if (document.activeElement !== seek) seek.value = share * 1000;
+    if (seek.ownerDocument.activeElement !== seek) seek.value = share * 1000;
     seek.style.setProperty('--fill', `${share * 100}%`);
   };
 }

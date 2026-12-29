@@ -5,10 +5,10 @@ const GRAPH_BARS = 24;
 
 const mean = (values, count) => values.reduce((a, b) => a + b, 0) / count;
 
-/** Status strip. Updates four times a second and only while the studio is visible. */
+/** Status strip. Updates four times a second and only while it is visible. */
 export function startTelemetry({ engine, renderer }) {
   setInterval(() => {
-    if (document.hidden || document.body.dataset.mode !== 'studio') return;
+    if (document.hidden || ['live', 'saver'].includes(document.body.dataset.mode)) return;
     const filled = Math.max(1, Math.min(engine.frame.index, engine.intervals.length));
     const interval = mean(engine.intervals, filled);
     $('t-fps').textContent = `${interval ? Math.round(1000 / interval) : 0} FPS`;

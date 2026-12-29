@@ -19,21 +19,40 @@ import { createTabs } from './ui/tabs.js';
 import { startTelemetry } from './ui/telemetry.js';
 import { createSceneInput } from './ui/scene-input.js';
 import { createViewMode } from './ui/view-mode.js';
+import { Screensaver } from './core/screensaver.js';
+import { download } from './export/download.js';
+import { Exporter } from './export/exporter.js';
+import { createDetach } from './ui/detach.js';
+import { controlsWindow } from './ui/dom.js';
+import { createExportPanel } from './ui/export-panel.js';
+import { createKeepAwake } from './ui/keep-awake.js';
+import { createScreensaverPanel } from './ui/screensaver-panel.js';
+import { createWordsPanel } from './ui/words-panel.js';
 
 const palettes = new PaletteManager();
 const renderer = new Renderer(document.getElementById('stage'));
 const scenes = new SceneManager(SCENES, { renderer, palettes });
 const audio = new AudioEngine();
 const engine = new Engine({ renderer, scenes, palettes, audio });
+const screensaver = new Screensaver({ scenes, palettes });
+engine.on('frame', ({ dt }) => screensaver.update(dt));
 
 const notify = createNotifier();
-const view = createViewMode(notify);
+audio.askingWindow = controlsWindow;
+const exporter = new Exporter({ renderer, scenes, audio, engine, notify, save: (file, name) => download(file, name, controlsWindow()) });
+const view = createViewMode({ screensaver, notify });
+const detach = createDetach({ view, engine, stage: renderer.canvas, notify });
 createStudio({ engine, scenes, palettes, renderer, notify });
 createTabs();
 const images = createImageInput({ scenes, notify });
 createNamePanel({ scenes, notify });
+const words = createWordsPanel({ scenes, view, notify });
 createMappingPanel({ scenes });
-const app = { audio, engine, scenes, palettes, renderer };
+const app = { audio, engine, scenes, palettes, renderer, exporter, screensaver };
+createExportPanel({ exporter });
+const saver = createScreensaverPanel({ screensaver, engine, recorder: exporter.recorder });
+const keepAwake = createKeepAwake(() => document.body.dataset.mode !== 'studio' || exporter.recorder.state === 'recording');
+screensaver.on('change', keepAwake);
 const presets = createPresetsPanel({ app, store: new PresetStore(), notify });
 bindDrop({ onImages: images.load, onAudio: (file) => audio.useFile(file), onPreset: presets.importFile, notify });
 const updateHud = createLiveHud({ scenes, audio });
@@ -58,6 +77,7 @@ bindKeyboard({
   KeyN: () => scenes.next(),
   KeyR: () => scenes.randomize(),
   KeyI: images.next,
+  KeyT: words.focus,
   KeyK: () => audio.tap(),
   ArrowUp: reactivity(0.05),
   ArrowDown: reactivity(-0.05),
@@ -66,8 +86,10 @@ bindKeyboard({
   Escape: view.escape,
   Enter: sceneInput.begin,
   NumpadEnter: sceneInput.begin,
-  KeyP: () => notify('PNG export arrives in milestone 7.'),
-  KeyV: () => notify('Video recording arrives in milestone 7.'),
+  KeyP: () => exporter.still(),
+  KeyV: () => exporter.toggleRecording(),
+  KeyS: saver.toggle,
+  KeyD: detach.open,
 }, sceneInput);
 
 scenes.on('scene', () => renderer.retryAuto());

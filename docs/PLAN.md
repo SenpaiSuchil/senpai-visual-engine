@@ -1,4 +1,4 @@
-# SENPAI//VISUALS: implementation plan
+# SENPAI VISUAL ENGINE: implementation plan
 
 ## Ground rules
 
@@ -54,8 +54,10 @@ parameters, so any range parameter becomes a modulation target without scene cha
 5. **Audio**: one analyser, five configurable bands, attack/release, beat detection by onsets
    in the low end, per-scene mapping matrix, manual modulation.
 6. **Generative systems**: scene transitions, presets, constrained and palette randomisation.
-7. **Export**: MediaRecorder with codec probing, chunks streamed to disk with the File System
-   Access API where present (in-memory fallback), pause/resume, PNG, hi-res stills, screensaver.
+7. **Export**: MediaRecorder with codec probing, chunks streamed to the browser's private file
+   storage where present (in-memory fallback), pause/resume, PNG, hi-res stills, screensaver.
+   The controls can move to their own window; the engine stays in the window with the canvas,
+   because browsers slow down windows that are not visible.
 8. **Hardening**: performance profile, long recordings, A/V sync measurement, bug fixing.
 
 ## Known risks

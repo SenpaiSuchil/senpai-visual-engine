@@ -31,11 +31,12 @@ export function createSceneInput({ scenes, notify }) {
     scenes.setFocus(active);
     button.setAttribute('aria-pressed', active);
     button.textContent = active ? 'Release keyboard' : 'Type in terminal';
-    document.activeElement?.blur();
+    button.ownerDocument.activeElement?.blur();
   }
 
   button.addEventListener('click', () => (input.active ? input.end() : input.begin()));
-  $('stage').addEventListener('click', input.begin);
+  // On the audience's window a click must stay without effect.
+  $('stage').addEventListener('click', () => document.body.dataset.mode !== 'output' && input.begin());
   // Using any other control means the user has left the terminal.
   document.querySelector('.rack').addEventListener('pointerdown', input.end);
   document.addEventListener('fullscreenchange', () => document.fullscreenElement || input.end());

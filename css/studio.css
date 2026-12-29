@@ -92,6 +92,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .images li:hover .remove, .images .remove:focus-visible { opacity: 1; }
 #image-params:not(:empty) { margin-top: 14px; }
 
+.words { list-style: none; padding: 0; margin: 8px 0 14px; display: flex; flex-wrap: wrap; gap: 4px; max-height: 180px; overflow-y: auto; }
+.words:empty { display: none; }
+.words li { display: flex; max-width: 100%; }
+.words .cue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.words li > button:last-child { margin-left: -1px; padding: 0 8px; }
+
 .presets { list-style: none; padding: 0; display: grid; gap: 4px; }
 .presets li { display: flex; gap: 4px; }
 .presets .name { flex: 1; min-width: 0; text-align: left; }
@@ -116,7 +122,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 #t-fps, #t-work { min-width: 9ch; font-variant-numeric: tabular-nums; }
 #t-graph { color: var(--accent); }
-.telemetry .keys { margin-left: auto; }
+.telemetry .keys { margin-left: auto; line-height: 1.2; text-align: right; white-space: normal; }
 
 .tabs { display: flex; position: sticky; top: 0; z-index: 1; background: var(--chassis); border-bottom: 1px solid var(--line); }
 .tabs button { flex: 1; min-height: 38px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); }
@@ -144,7 +150,19 @@ button:disabled { opacity: 0.4; cursor: default; }
 .mapping .cell::-webkit-slider-thumb { width: 2px; height: 20px; background: var(--muted); }
 .mapping .cell::-moz-range-thumb { width: 2px; height: 20px; background: var(--muted); }
 
+.params { margin-top: 12px; }
+.rec { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.rec:empty { display: none; }
+#record-time { font-weight: 400; color: var(--muted); }
+.record[aria-pressed="true"] { font-weight: 700; }
+button:disabled { opacity: 0.5; cursor: default; }
 .hud { display: none; }
+
+/* Output and screensaver: nothing but the picture, not even the pointer. */
+body:is([data-mode="output"], [data-mode="saver"]) { display: block; background: #000; cursor: none; }
+body:is([data-mode="output"], [data-mode="saver"]) > :not(.stage) { display: none; }
+body:is([data-mode="output"], [data-mode="saver"]) .stage { height: 100%; padding: 0; background: #000; }
+body:is([data-mode="output"], [data-mode="saver"]) .stage canvas { height: 100%; }
 
 /* Live: the stage is the whole window. The controls show only while the pointer moves. */
 body[data-mode="live"] { display: block; background: #000; cursor: none; }
@@ -164,6 +182,7 @@ body[data-mode="live"].awake .hud {
 }
 .hud-group { display: flex; align-items: center; gap: 4px; }
 .hud-group input[type="range"] { width: 140px; margin: 0 4px; }
+.hud-group[hidden] { display: none; }
 .hud .meters { width: 260px; margin: 0; }
 .hud .meter .slot { height: 22px; margin-bottom: 1px; }
 .hud .keys { margin-left: auto; color: var(--muted); }
@@ -183,3 +202,20 @@ body[data-mode="live"].awake .hud {
   .stage canvas { height: auto; }
   .rack { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* The controls in their own window. After the narrow layout, which it replaces. */
+body[data-mode="controls"] {
+  display: flex;
+  flex-direction: column;
+}
+[data-mode="controls"] .masthead { flex-wrap: wrap; gap: 6px 16px; padding: 8px 12px; }
+[data-mode="controls"] .masthead-actions { flex-wrap: wrap; margin-left: 0; }
+[data-mode="controls"] .masthead .notice { order: 3; flex-basis: 100%; min-height: 18px; white-space: normal; }
+[data-mode="controls"] :is(#live, #fullscreen) { display: none; }
+[data-mode="controls"] .preview { width: 100%; max-height: 24vh; object-fit: contain; background: #000; border-bottom: 1px solid var(--line); }
+[data-mode="controls"] .rack { flex: 1; min-height: 0; border: 0; }
+[data-mode="controls"] .telemetry { flex-wrap: wrap; gap: 0 20px; height: auto; padding: 6px 12px; }
+[data-mode="controls"] .telemetry .keys { display: block; margin: 0; line-height: inherit; text-align: left; }
+[data-mode="controls"] .modules { grid-template-columns: repeat(3, 1fr); }
+[data-mode="controls"] .modules button { grid-template-columns: 1fr; padding: 6px 8px; white-space: normal; }
+[data-mode="controls"] .modules :is(.jp, .code) { display: none; }

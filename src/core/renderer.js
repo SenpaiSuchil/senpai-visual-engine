@@ -22,6 +22,8 @@ export class Renderer extends Emitter {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.mode = 'auto';
     this.level = 0;
+    /** While true the size cannot change, for example during a recording. */
+    this.locked = false;
     this.#resetAuto();
     this.#apply(0);
   }
@@ -31,6 +33,7 @@ export class Renderer extends Emitter {
 
   /** @param {string} mode 'auto' or an id from RESOLUTIONS */
   setMode(mode) {
+    if (this.locked) return this.emit('mode', this.mode);
     const level = RESOLUTIONS.findIndex((r) => r.id === mode);
     this.mode = level < 0 ? 'auto' : mode;
     this.#resetAuto();
@@ -43,7 +46,7 @@ export class Renderer extends Emitter {
    * something else (a 30 Hz display, a throttled window), so go back up and stop trying.
    */
   monitor(intervalMs, dt) {
-    if (this.mode !== 'auto' || this.held) return;
+    if (this.mode !== 'auto' || this.held || this.locked) return;
     this.average += (intervalMs - this.average) * Math.min(1, dt * 2);
     this.sinceChange += dt;
     if (this.sinceChange < SETTLE_SECONDS) return;

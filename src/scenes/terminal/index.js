@@ -176,6 +176,13 @@ class TerminalScene {
     }
   }
 
+  /** For stills: same moment, other size. */
+  rescale(scale) {
+    this.width = Math.round(this.width * scale);
+    this.height = Math.round(this.height * scale);
+    this.grid.rescale(scale);
+  }
+
   destroy() {
     this.grid = this.shell = null;
   }

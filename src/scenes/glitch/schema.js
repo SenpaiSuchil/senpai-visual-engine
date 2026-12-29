@@ -24,4 +24,6 @@ export const SCHEMA = [
   effect('scan', 'Scanlines', 0.3, [0, 0.6]),
   effect('flicker', 'Flicker', 0.08, [0, 0.3]),
   { id: 'axis', group: 'Effects', label: 'Sorting direction', type: 'choice', default: 'x', options: [{ value: 'x', label: 'HORIZONTAL' }, { value: 'y', label: 'VERTICAL' }] },
+  // Shown next to the word list. Last, so that seeds keep the parameters they always gave.
+  { id: 'words', panel: 'words', label: 'Small words around them', type: 'choice', default: 'mix', random: false, options: [{ value: 'mix', label: 'BUILT-IN' }, { value: 'mine', label: 'ONLY MINE' }] },
 ];

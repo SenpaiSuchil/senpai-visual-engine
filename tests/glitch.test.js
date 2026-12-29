@@ -3,6 +3,7 @@ import { imageFile } from './faces.test.js';
 import { GlitchPass } from '../src/render/glitch-pass.js';
 import { PixelSorter } from '../src/render/pixel-sort.js';
 import { Rng } from '../src/core/rng.js';
+import { WordList } from '../src/core/word-list.js';
 import { corruptText } from '../src/scenes/glitch/composition.js';
 
 const EFFECTS = ['warp', 'displace', 'tear', 'blocks', 'fragment', 'sort', 'rgb', 'aberration', 'noise', 'dust', 'typo', 'scan', 'flicker'];
@@ -65,6 +66,84 @@ export async function glitchTests() {
     ok(!alike(plain, clean), 'the image is not visible');
     ok(!alike(picture({ sort: 0.8 }, { image }), plain), 'sorting does nothing to an image');
     ok(!alike(picture({ typo: 0.5 }, { image }), plain), 'type does nothing to an image');
+  });
+  await test('words: cleaned, not repeated, limited, and cued when added', () => {
+    const list = new WordList();
+    equal([list.add('   '), list.add('  DJ \n Megumi '), list.add('DJ Megumi'), list.items, list.cued], [false, true, true, ['DJ Megumi'], 'DJ Megumi']);
+    list.add('x'.repeat(500));
+    equal(list.items[1].length, 40);
+    for (let i = 0; i < 100; i++) list.add(`w${i}`);
+    equal([list.items.length, list.add('one more')], [60, false]);
+    list.remove(list.cued);
+    equal([list.items.length, list.cued], [59, null]);
+    list.load({ junk: 1 });
+    equal(list.items, []);
+    list.load(['a', 5, null, 'a', 'b']);
+    equal(list.items, ['a', 'b']);
+  });
+  await test('words: a new one shows at once, also while paused, then they take turns', () => {
+    const env = setup();
+    const { scenes } = env;
+    scenes.activate('glitch');
+    for (const id of EFFECTS) scenes.slot.params.set(id, 0);
+    scenes.slot.params.set('hold', scenes.slot.params.byId.get('hold').min);
+    run(env, 1, 60);
+    const { picture: art } = scenes.instance;
+    const big = () => art.words.at(-1);
+    const paused = { time: 0, dt: 0, wallDt: 1 / 60, index: 0, signal: env.signal };
+    const step = () => { scenes.update(paused); scenes.render(paused); };
+    step();
+    const before = snapshot(env.renderer);
+    scenes.words.add('megumi');
+    step();
+    ok(!alike(before, snapshot(env.renderer)), 'nothing changed on screen');
+    equal(big(), 'megumi');
+    for (const word of ['夜', 'A VERY LONG LINE FOR THE LAST TRACK']) scenes.words.add(word);
+    step();
+    equal(big(), 'A VERY LONG LINE FOR THE LAST TRACK');
+    const seen = new Set();
+    for (let i = 0; i < 600 && seen.size < 3; i++) {
+      run(env, 0.1, 30);
+      seen.add(big());
+    }
+    equal(seen.size, 3, 'words that got a turn');
+    scenes.words.cue('夜');
+    step();
+    equal(big(), '夜');
+    scenes.words.remove('megumi');
+    step();
+    equal(big(), '夜', 'after removing another');
+    scenes.setSeed(9);
+    equal(scenes.instance.picture.words.at(-1), '夜', 'after a new seed');
+    scenes.setSeed(1);
+    scenes.slot.params.set('words', 'mine');
+    step();
+    const { picture: rebuilt } = scenes.instance;
+    ok(rebuilt.words.every((word) => scenes.words.items.includes(word)), `built-in words remain: ${rebuilt.words}`);
+    scenes.words.clear();
+    step();
+    ok(rebuilt.words.length >= 2 && !rebuilt.words.includes('夜'), 'did not go back to the built-in words');
+    ok(scenes.instance, 'scene stopped');
+  });
+  await test('words: shown over an image too, and long ones stay inside the frame', async () => {
+    const { ImageSource } = await import('../src/core/image-source.js');
+    const image = new ImageSource();
+    await image.load(await imageFile('image/jpeg', 1600, 900));
+    const plain = picture({}, { image });
+    const worded = picture({}, { image, prepare: ({ scenes }) => scenes.words.add('MEGUMI') });
+    ok(!alike(plain, worded), 'the word is not visible');
+    const env = setup();
+    env.scenes.activate('glitch');
+    for (const word of ['a', 'MEGUMI', 'x'.repeat(40)]) {
+      env.scenes.words.add(word);
+      for (let seed = 0; seed < 30; seed++) {
+        env.scenes.setSeed(seed);
+        env.scenes.words.cue(word);
+        run(env, 1 / 30, 30);
+        const { x, y, w, h } = env.scenes.instance.picture.type.at(-1);
+        ok(x >= 0 && y >= 0 && x + w <= 1920 && y + h <= 1080, `${word} leaves the frame: ${[x, y, w, h]}`);
+      }
+    }
   });
   await test('glitch: the 2D fallback draws when WebGL is missing', () => {
     const result = picture({ displace: 0.8, scan: 0.5 }, { prepare: ({ scenes }) => {

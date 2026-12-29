@@ -240,12 +240,13 @@ export async function systemTests() {
     a.renderer.setMode('720');
     a.scenes.options.set('seconds', 2);
     a.scenes.setStageName('megumi');
+    a.scenes.words.add('DJ MEGUMI');
     await new Promise((resolve) => setTimeout(resolve, 950));
     const b = newApp();
     ok(restoreSession(b, storage), 'nothing was restored');
     equal(b.scenes.slots.map((s) => b.scenes.capture(s)), a.scenes.slots.map((s) => a.scenes.capture(s)));
     equal([b.scenes.slot.def.id, b.audio.settings.target.release, b.renderer.mode, b.scenes.options.target.seconds], ['glitch', 700, '720', 2]);
-    equal(b.scenes.stageName.text, 'megumi');
+    equal([b.scenes.stageName.text, b.scenes.words.items], ['megumi', ['DJ MEGUMI']]);
     storage.setItem('senpai-visuals.session', '{"scenes":[{"module":"gone"}]}');
     equal(restoreSession(newApp(), storage), false);
   });

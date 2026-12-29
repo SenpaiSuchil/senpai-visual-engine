@@ -1,4 +1,5 @@
 import { GLYPHS } from './charset.js';
+import { GridPass } from './grid-pass.js';
 import { css, mix } from '../palette/palette-manager.js';
 
 const FONT = '"Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, "MS Gothic", monospace';
@@ -41,13 +42,15 @@ function styleColors(p, rgb) {
 }
 
 /**
- * Character grid drawn from a pre-tinted atlas: one opaque tile per glyph and style, so a cell
- * costs one drawImage and only cells that changed since the last frame are drawn.
- * Draws into its own layer, which scenes then place on the stage however they like.
+ * Character grid. The GPU draws it in one step where it can (see GridPass). Otherwise it comes
+ * from a pre-tinted atlas, one opaque tile per glyph and style, and only changed cells are drawn.
+ * The result is a layer, which scenes then place on the stage however they like.
  */
 export class GlyphGrid {
-  constructor(palette) {
+  /** @param {GridPass|null} pass null to draw without the GPU pass */
+  constructor(palette, pass = GridPass.get()) {
     this.palette = palette;
+    this.pass = pass;
     this.layer = document.createElement('canvas');
     this.layerCtx = this.layer.getContext('2d', { alpha: false });
     this.mask = document.createElement('canvas');
@@ -77,7 +80,18 @@ export class GlyphGrid {
     const n = this.cols * this.rows;
     this.glyph = new Uint8Array(n);
     this.style = new Uint8Array(n);
+    this.cells = new Uint8Array(n * 2);
     this.shown = new Uint16Array(n).fill(0xffff);
+    this.#buildMask();
+    this.version = -1;
+  }
+
+  /** Same cells, larger or smaller. `scale` must keep the cell size whole. */
+  rescale(scale) {
+    this.cellW = Math.round(this.cellW * scale);
+    this.cellH = Math.round(this.cellH * scale);
+    this.layer.width = Math.round(this.layer.width * scale);
+    this.layer.height = Math.round(this.layer.height * scale);
     this.#buildMask();
     this.version = -1;
   }
@@ -93,9 +107,31 @@ export class GlyphGrid {
     for (let i = 0; i < indices.length; i++) this.put(col + i, row, indices[i], style);
   }
 
-  /** Brings the layer up to date and returns it. */
+  /** Returns the picture. Use it before the next grid renders. */
   render() {
-    if (this.version !== this.palette.version) this.#tint();
+    return this.pass?.accepts(this.mask) ? this.#renderPass() : this.#renderCells();
+  }
+
+  #renderPass() {
+    const { glyph, style, cells, palette } = this;
+    if (this.version !== palette.version) {
+      this.version = palette.version;
+      this.colorsKey = {};
+      this.shown.fill(0xffff); // in case the other way of drawing has to take over
+      this.tinted = false;
+    }
+    for (let i = 0, j = 0; i < glyph.length; i++) {
+      cells[j++] = glyph[i];
+      cells[j++] = style[i];
+    }
+    return this.pass.render({
+      width: this.layer.width, height: this.layer.height, cols: this.cols, rows: this.rows, cellW: this.cellW, cellH: this.cellH,
+      cells, mask: this.mask, maskKey: this.maskKey, colors: () => styleColors(palette, this.rgb), colorsKey: this.colorsKey,
+    });
+  }
+
+  #renderCells() {
+    if (this.version !== this.palette.version || !this.tinted) this.#tint();
     const { glyph, style, shown, cols, rows, cellW, cellH, layerCtx, atlas } = this;
     for (let r = 0, i = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++, i++) {
@@ -110,6 +146,8 @@ export class GlyphGrid {
 
   #buildMask() {
     const { mask, cellW: w, cellH: h } = this;
+    this.maskKey = {};
+    this.tinted = false;
     mask.width = this.row.width = w * GLYPHS.length;
     mask.height = this.row.height = h;
     const ctx = mask.getContext('2d');
@@ -150,6 +188,7 @@ export class GlyphGrid {
       ctx.drawImage(row, 0, i * h);
     });
     this.version = this.palette.version;
+    this.tinted = true;
     this.shown.fill(0xffff);
   }
 }

@@ -48,10 +48,10 @@ export function drawShapes(ctx, items, palette, width, height) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/** @param {string[]} texts one string per word item, possibly corrupted */
-export function drawWords(ctx, items, texts, palette, width, height) {
+/** @param {string[]} texts one string per item in words, possibly corrupted */
+export function drawWords(ctx, words, texts, palette, width, height) {
   ctx.setTransform(width / 1920, 0, 0, height / 1080, 0, 0);
-  items.filter((it) => it.kind === 'word').forEach((it, i) => {
+  words.forEach((it, i) => {
     ctx.fillStyle = css(palette[it.color]);
     drawWord(ctx, it, texts[i]);
   });

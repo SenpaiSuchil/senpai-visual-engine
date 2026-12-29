@@ -1,7 +1,8 @@
+import { eachDocument } from './dom.js';
+
 /** Files dropped anywhere on the window go to whatever handles their type. */
 export function bindDrop({ onImages, onAudio, onPreset, notify }) {
-  window.addEventListener('dragover', (event) => event.preventDefault());
-  window.addEventListener('drop', (event) => {
+  const drop = (event) => {
     event.preventDefault();
     const files = [...event.dataTransfer.files];
     const [file] = files;
@@ -11,5 +12,9 @@ export function bindDrop({ onImages, onAudio, onPreset, notify }) {
     else if (file.type.startsWith('audio/')) onAudio(file);
     else if (/\.json$/i.test(file.name)) onPreset(file);
     else notify(`${file.name} is not an image, an audio file or a preset.`);
+  };
+  eachDocument((doc) => {
+    doc.addEventListener('dragover', (event) => event.preventDefault());
+    doc.addEventListener('drop', drop);
   });
 }

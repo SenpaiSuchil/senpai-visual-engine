@@ -23,6 +23,8 @@ const REASONS = {
 export class AudioEngine extends Emitter {
   constructor() {
     super();
+    /** The share dialog must be asked for by the window the user clicked in. */
+    this.askingWindow = () => window;
     this.settings = new ParamStore(AUDIO_SCHEMA);
     this.signal = createSignal();
     this.source = 'none';
@@ -66,6 +68,26 @@ export class AudioEngine extends Emitter {
     if (this.speaker) this.speaker.gain.value = volume;
   }
 
+  /**
+   * Sound for recordings, taken before the speaker volume. The track stays the same and keeps
+   * running when the source changes, and is silent when there is none.
+   * Null if the browser does not let sound start, because that would stall the recording.
+   */
+  async recordingTrack() {
+    this.context ??= new AudioContext({ latencyHint: 'interactive' });
+    await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 500))]);
+    if (this.context.state !== 'running') return null;
+    if (!this.tape) {
+      this.tape = new MediaStreamAudioDestinationNode(this.context);
+      // Without any input the node sends nothing at all, and an encoder waits for it forever.
+      const silence = new ConstantSourceNode(this.context, { offset: 0 });
+      silence.connect(this.tape);
+      silence.start();
+      this.bus?.connect(this.tape);
+    }
+    return this.tape.stream.getAudioTracks()[0];
+  }
+
   useNone() {
     this.ticket++;
     this.#release();
@@ -84,6 +106,7 @@ export class AudioEngine extends Emitter {
   /** Tab or system sound through the browser's share dialog. */
   useSystem() {
     return this.#switch(async () => {
+      const { navigator } = this.askingWindow();
       if (!navigator.mediaDevices?.getDisplayMedia) throw new DOMException('', 'NotSupportedError');
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { ...RAW_INPUT, suppressLocalAudioPlayback: false }, systemAudio: 'include' });
       if (!stream.getAudioTracks().length) {
@@ -155,6 +178,7 @@ export class AudioEngine extends Emitter {
       this.bus = new GainNode(this.context);
       next.node.connect(this.bus);
       this.analysis = new Analysis(this.context, this.bus);
+      if (this.tape) this.bus.connect(this.tape);
       if (next.audible) {
         this.speaker = new GainNode(this.context, { gain: this.volume });
         this.bus.connect(this.speaker).connect(this.context.destination);

@@ -71,7 +71,7 @@ function selectField(def, store) {
 
 function choiceField(def, store) {
   const options = def.type === 'toggle' ? [{ value: false, label: 'OFF' }, { value: true, label: 'ON' }] : def.options;
-  if (options.length > MAX_BUTTONS) return selectField(def, store);
+  if (def.widget === 'select' || options.length > MAX_BUTTONS) return selectField(def, store);
   const row = optionRow(def.label, options, (value) => store.set(def.id, value));
   const label = el('div', { className: 'top' }, el('span', { className: 'label', textContent: def.label }));
   return { node: el('div', { className: 'field' }, label, row.node), sync: row.sync };

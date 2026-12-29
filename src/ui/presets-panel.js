@@ -1,17 +1,12 @@
-import { $, el } from './dom.js';
+import { $, controlsWindow, el } from './dom.js';
 import { applyPreset, capturePreset, cleanName, parsePreset } from '../presets/format.js';
+import { download } from '../export/download.js';
 import { FACTORY } from '../presets/factory.js';
 
 const MAX_FILE_BYTES = 1024 * 1024;
 const CONFIRM_MS = 2500;
 
 const fileName = (name) => `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'preset'}.senpai.json`;
-
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  el('a', { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** Presets tab. Returns { importFile } so dropped files can use the same path. */
 export function createPresetsPanel({ app, store, notify }) {
@@ -56,7 +51,7 @@ export function createPresetsPanel({ app, store, notify }) {
   };
   const show = () => {
     $('presets').replaceChildren(...store.list.map((preset) => row(preset,
-      button('Export', () => download(fileName(preset.name), JSON.stringify(preset, null, 2))),
+      button('Export', () => download(new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' }), fileName(preset.name), controlsWindow())),
       button('Delete', (node) => remove(node, preset.name)))));
     $('presets-empty').hidden = store.list.length > 0;
   };

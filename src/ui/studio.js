@@ -1,4 +1,4 @@
-import { $, el } from './dom.js';
+import { $, el, setRootStyle } from './dom.js';
 import { mountParams, optionRow } from './controls.js';
 import { PALETTES } from '../palette/palettes.js';
 import { RESOLUTIONS } from '../core/renderer.js';
@@ -65,8 +65,8 @@ export function createStudio({ engine, scenes, palettes, renderer, notify }) {
   palettes.on('select', ({ id, varied, accent, bg }) => {
     press(swatches, id);
     $('palette-original').disabled = !varied;
-    document.documentElement.style.setProperty('--accent', accent);
-    document.documentElement.style.setProperty('--accent-ink', bg);
+    setRootStyle('--accent', accent);
+    setRootStyle('--accent-ink', bg);
   });
 
   engine.on('pause', (paused) => {

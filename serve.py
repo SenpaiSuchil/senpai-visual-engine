@@ -1,4 +1,4 @@
-"""Local static server for SENPAI//VISUALS. Standard library only, loopback only.
+"""Local static server for SENPAI VISUAL ENGINE. Standard library only, loopback only.
 
 ES modules do not load from file://, so the app needs an http origin.
 Usage: python serve.py [--port 8137] [--open]
@@ -53,7 +53,7 @@ def main():
         server = Server(("127.0.0.1", args.port), Handler)
     except OSError as error:
         raise SystemExit(f"Port {args.port} is not available ({error}). Try --port {args.port + 1}.")
-    print(f"SENPAI//VISUALS  {url}  (Ctrl+C to stop)", flush=True)
+    print(f"SENPAI VISUAL ENGINE  {url}  (Ctrl+C to stop)", flush=True)
     if args.open:
         webbrowser.open(url)
     try:
